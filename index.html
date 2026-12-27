@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quốc hội bóng tối — Shadow Parliament</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- TOP HUD BAR -->
+    <header class="hud-top">
+      <div class="brand-block">
+        <div class="brand-icon" aria-hidden="true">🏛</div>
+        <div>
+          <div class="brand-title">QUỐC HỘI BÓNG TỐI <span class="badge-role">CHỦ TỊCH</span></div>
+          <div class="brand-sub" id="hudAgenda">Kỳ họp 1/16 • Năm 1 • Sáng 08:00</div>
+        </div>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-pill" title="Sự ủng hộ của Ghế Chủ tọa (>30 An toàn, 21-30 Tê liệt, <21 Báo động đỏ)">
+          <span class="stat-label">Ủng hộ</span>
+          <span class="stat-val" id="statSupport">34/60</span>
+        </div>
+        <div class="stat-pill" title="Uy tín Thể chế">
+          <span class="stat-label">Uy tín</span>
+          <span class="stat-val val-blue" id="statLegitimacy">68%</span>
+        </div>
+        <div class="stat-pill" title="Quỹ Quyền lực">
+          <span class="stat-label">Quyền lực</span>
+          <span class="stat-val val-gold" id="statCapital">100</span>
+        </div>
+        <div class="stat-pill" title="Độ Bất ổn Xã hội (100% sẽ bạo loạn)">
+          <span class="stat-label">Bất ổn</span>
+          <span class="stat-val val-red" id="statTension">20%</span>
+        </div>
+        <div class="stat-pill status-pill" id="speakerZoneBadge">AN TOÀN</div>
+      </div>
+
+      <div class="clock-and-controls">
+        <canvas id="analogClock" width="54" height="54" title="Đồng hồ phiên họp (không đếm ngược)"></canvas>
+        <div class="clock-meta">
+          <div id="clockTime">08:00</div>
+          <div id="clockPhase">BUỔI SÁNG</div>
+        </div>
+        <button class="btn-icon" id="btnSound" title="Bật/tắt âm thanh">🔊</button>
+        <button class="btn-icon" id="btnOfficeToggle" title="Mở Văn phòng Chủ tịch">📂</button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main-grid">
+      <!-- LEFT: PIXEL 2D CHAMBER CANVAS -->
+      <section class="chamber-wrap">
+        <div class="chamber-toolbar">
+          <div class="legend">
+            <span><i class="dot c-econ"></i>Kinh tế</span>
+            <span><i class="dot c-law"></i>Pháp luật</span>
+            <span><i class="dot c-def"></i>Quốc phòng</span>
+            <span><i class="dot c-soc"></i>Văn hóa-XH</span>
+          </div>
+          <div class="present-meta">
+            <span id="presentCount">Có mặt: 60/60</span>
+            <span class="sep">|</span>
+            <span id="thresholdInfo">Luật thường: &gt;50% (31)</span>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="chamberCanvas" width="960" height="560"></canvas>
+          <div id="npcTooltip" class="npc-tooltip hidden"></div>
+          <div id="toastBanner" class="toast-banner hidden"></div>
+        </div>
+
+        <!-- BOTTOM ACTION BAR -->
+        <footer class="chamber-footer">
+          <div class="speaker-powers" id="speakerPowersBar">
+            <button class="btn-power" id="btnYieldFloor" data-power="yield">
+              <span>🎙</span> Điều phối phát biểu
+            </button>
+            <button class="btn-power btn-warn" id="btnCutMic" data-power="cutmic">
+              <span>🔇</span> Ngắt mic
+            </button>
+            <button class="btn-power btn-gold" id="btnGavel" data-power="gavel">
+              <span>🔨</span> Gõ búa chốt phiên
+            </button>
+            <button class="btn-power btn-purple" id="btnHearing" data-power="hearing">
+              <span>⚖</span> Triệu tập điều trần
+            </button>
+          </div>
+          <div class="phase-cta">
+            <button class="btn-primary" id="btnMainAction">MỞ VĂN PHÒNG SÁNG</button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- RIGHT: SIDE PANEL / INSPECTOR -->
+      <aside class="side-panel">
+        <div class="panel-card">
+          <div class="panel-title-row">
+            <h2 id="panelTitle">BÀN CỜ QUYỀN LỰC</h2>
+            <span class="tag-pill" id="billTypeTag">CHƯA CHỌN LUẬT</span>
+          </div>
+          <div id="activeBillBox" class="bill-box">
+            <p class="muted">Hãy vào <strong>Văn phòng riêng</strong> buổi sáng để chọn 2 dự luật đưa lên nghị trường và giao Ủy ban thẩm tra.</p>
+          </div>
+        </div>
+
+        <div class="panel-card flex-fill" id="inspectorCard">
+          <div class="panel-title-row">
+            <h3>HỒ SƠ ĐẠI BIỂU</h3>
+            <span class="tag-pill" id="selectedTierTag">—</span>
+          </div>
+          <div id="npcInspector" class="npc-inspector">
+            <p class="muted">Rê chuột lên 60 đại biểu để xem nhanh. Nhấp vào một ghế để đàm phán, vận động hành lang hoặc điều tra hậu trường.</p>
+            <div class="mini-rules">
+              <div><b class="val-green">● Ủng hộ (≥65%)</b>: Có xu hướng bỏ Thuận</div>
+              <div><b class="val-gold">● Dao động (40–64%)</b>: Dễ bị lôi kéo / bỏ Trắng</div>
+              <div><b class="val-red">● Đối lập (&lt;40%)</b>: Bỏ Chống, có thể kích động</div>
+              <div><b>Hàng 1 (VIP)</b>: Kéo theo 4–5 đại biểu cùng khối</div>
+              <div><b>Vắng mặt</b>: Giảm mẫu số ngưỡng 2/3 &amp; 50%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card log-card">
+          <h3>NHẬT KÝ NGHỊ TRƯỜNG</h3>
+          <div id="eventLog" class="event-log"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- MORNING OFFICE MODAL -->
+  <div id="officeModal" class="modal-backdrop hidden">
+    <div class="modal-window modal-wide">
+      <div class="modal-head">
+        <div>
+          <h2>VĂN PHÒNG CHỦ TỊCH QUỐC HỘI</h2>
+          <p class="muted" id="officeSubtitle">Buổi sáng 08:00 — Chọn đúng 2 dự luật đưa lên lịch họp và giao Ủy ban thẩm tra.</p>
+        </div>
+        <button class="btn-close" id="btnCloseOffice">✕</button>
+      </div>
+      <div class="office-grid">
+        <div>
+          <h3 class="section-sub">Dự luật trình lên (<span id="selectedBillCount">0</span>/2 đã chọn)</h3>
+          <div id="officeBillsList" class="bills-list"></div>
+        </div>
+        <div>
+          <h3 class="section-sub">Khách mật &amp; Điện thoại nội bộ</h3>
+          <div id="officeVisitorBox" class="visitor-box"></div>
+          <div class="office-tip">
+            Dự luật không được chọn sẽ bị <b>ngâm</b>. Ngâm luật cứu trợ/xã hội sẽ làm tăng <b>Bất ổn xã hội</b> và giảm <b>Uy tín</b>.
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="muted" id="officeWarnText">Chọn đủ 2 dự luật để bắt đầu Phiên chiều.</span>
+        <button class="btn-primary" id="btnStartAfternoon" disabled>KHAI MẠC PHIÊN CHIỀU (14:00)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VOTE / NEWSPAPER / END MODAL -->
+  <div id="resultModal" class="modal-backdrop hidden">
+    <div class="modal-window">
+      <div class="modal-head">
+        <h2 id="resultTitle">NHẬT BÁO NGHỊ TRƯỜNG</h2>
+      </div>
+      <div id="resultBody" class="result-body"></div>
+      <div class="modal-foot">
+        <button class="btn-primary" id="btnResultContinue">TIẾP TỤC</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
