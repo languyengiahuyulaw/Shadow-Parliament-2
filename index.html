@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quốc hội bóng tối — Shadow Parliament v3</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- TOP HUD BAR -->
+    <header class="hud-top">
+      <div class="brand-block">
+        <div class="brand-icon" aria-hidden="true">🏛</div>
+        <div>
+          <div class="brand-title">QUỐC HỘI BÓNG TỐI <span class="badge-role">CHỦ TỊCH</span></div>
+          <div class="brand-sub" id="hudAgenda">Kỳ họp 1/12 • Năm 1 • Sáng 08:00</div>
+        </div>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-pill" title="Ngân quỹ / Tiền hậu trường">
+          <span class="stat-label">Quỹ ngầm</span>
+          <span class="stat-val val-gold" id="statMoney">120 tỷ</span>
+        </div>
+        <div class="stat-pill" title="Sự ủng hộ tại nghị trường">
+          <span class="stat-label">Ủng hộ</span>
+          <span class="stat-val val-green" id="statSupport">8/14</span>
+        </div>
+        <div class="stat-pill" title="Uy tín Thể chế">
+          <span class="stat-label">Uy tín</span>
+          <span class="stat-val val-blue" id="statLegitimacy">68%</span>
+        </div>
+        <div class="stat-pill" title="Quỹ Quyền lực">
+          <span class="stat-label">Quyền lực</span>
+          <span class="stat-val val-purple" id="statCapital">100</span>
+        </div>
+        <div class="stat-pill" title="Độ Bất ổn Xã hội">
+          <span class="stat-label">Bất ổn</span>
+          <span class="stat-val val-red" id="statTension">20%</span>
+        </div>
+      </div>
+
+      <div class="clock-and-controls">
+        <canvas id="analogClock" width="52" height="52"></canvas>
+        <div class="clock-meta">
+          <div id="clockTime">08:00</div>
+          <div id="clockPhase">PHÒNG CHỦ TỊCH</div>
+        </div>
+        <button class="btn-icon" id="btnSound" title="Bật/tắt âm thanh">🔊</button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main-grid">
+      <!-- LEFT: FULL PIXEL 2D SCENE CANVAS (Morning Office / Afternoon Hall / Evening Home TV) -->
+      <section class="chamber-wrap">
+        <div class="chamber-toolbar">
+          <div class="scene-tabs">
+            <span class="scene-pill" id="pillMorning">☀ 08:00 Văn phòng</span>
+            <span class="scene-pill" id="pillAfternoon">⚖ 14:00 Nghị trường</span>
+            <span class="scene-pill" id="pillEvening">📺 20:00 Tin tức tối</span>
+          </div>
+          <div class="present-meta" id="toolbarRight">Rê chuột vào giấy tờ hoặc phong thư trên bàn</div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="sceneCanvas" width="960" height="560"></canvas>
+          <div id="pixelTooltip" class="npc-tooltip hidden"></div>
+          <div id="toastBanner" class="toast-banner hidden"></div>
+        </div>
+
+        <!-- BOTTOM ACTION BAR -->
+        <footer class="chamber-footer">
+          <div class="footer-left" id="footerLeft">
+            <span class="hint-text">Hãy rê chuột vào <b>chồng hồ sơ luật</b> hoặc <b>phong thư mật</b> trên bàn làm việc.</span>
+          </div>
+          <div class="phase-cta">
+            <button class="btn-secondary hidden" id="btnSecondaryAction">Hạ nhiệt sớm</button>
+            <button class="btn-primary" id="btnMainAction" disabled>CHỌN LUẬT ĐỂ MỞ PHIÊN CHIỀU</button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- RIGHT: SIDE PANEL -->
+      <aside class="side-panel">
+        <div class="panel-card">
+          <div class="panel-title-row">
+            <h2 id="panelTitle">BÀN LÀM VIỆC SÁNG</h2>
+            <span class="tag-pill" id="panelTag">PHÒNG RIÊNG</span>
+          </div>
+          <div id="activeBillBox" class="bill-box"></div>
+        </div>
+
+        <div class="panel-card flex-fill">
+          <div class="panel-title-row">
+            <h3 id="inspectorTitle">CHI TIẾT TƯƠNG TÁC</h3>
+            <span class="tag-pill" id="selectedTierTag">—</span>
+          </div>
+          <div id="inspectorBody" class="npc-inspector"></div>
+        </div>
+
+        <div class="panel-card log-card">
+          <h3>NHẬT KÝ NGHỊ TRƯỜNG</h3>
+          <div id="eventLog" class="event-log"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- BILL SELECTION POPUP (Only opens when interacting with the Law Papers on Morning Desk) -->
+  <div id="billsModal" class="modal-backdrop hidden">
+    <div class="modal-window modal-wide">
+      <div class="modal-head">
+        <div>
+          <h2>CHỒNG HỒ SƠ ĐỀ ÁN TRÌNH QUỐC HỘI</h2>
+          <p class="muted">Chọn tối đa <b>2 nội dung</b> (Luật, Nghị quyết, Ngân sách, Hiệp ước...) để đưa ra bỏ phiếu chiều nay.</p>
+        </div>
+        <button class="btn-close" id="btnCloseBills">✕</button>
+      </div>
+      <div id="billsModalList" class="bills-grid"></div>
+      <div class="modal-foot">
+        <span class="muted" id="billsModalStatus">Đã chọn 0/2 đề án</span>
+        <button class="btn-primary" id="btnConfirmBills">CHỐT HỒ SƠ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENVELOPE / BRIBE POPUP (Only opens when hovering/clicking Envelopes on Morning Desk) -->
+  <div id="lettersModal" class="modal-backdrop hidden">
+    <div class="modal-window">
+      <div class="modal-head">
+        <div>
+          <h2>THƯ MẬT &amp; ĐỀ NGHỊ "ĐI ĐÊM"</h2>
+          <p class="muted">Các phong thư từ Bộ trưởng, phe phái và doanh nghiệp gửi riêng tới bàn Chủ tịch.</p>
+        </div>
+        <button class="btn-close" id="btnCloseLetters">✕</button>
+      </div>
+      <div id="lettersModalList" class="letters-list"></div>
+      <div class="modal-foot">
+        <span class="muted">Nhận tiền sẽ tăng <b>Quỹ ngầm</b> nhưng dễ giảm <b>Uy tín</b> và tăng <b>Bất ổn</b>.</span>
+        <button class="btn-secondary" id="btnCloseLettersFoot">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VOTE / END MODAL -->
+  <div id="resultModal" class="modal-backdrop hidden">
+    <div class="modal-window">
+      <div class="modal-head">
+        <h2 id="resultTitle">KẾT QUẢ BIỂU QUYẾT</h2>
+      </div>
+      <div id="resultBody" class="result-body"></div>
+      <div class="modal-foot">
+        <button class="btn-primary" id="btnResultContinue">TIẾP TỤC</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
