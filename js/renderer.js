@@ -15,6 +15,7 @@ window.SCENE_RENDERER = (() => {
     canvas = el;
     ctx = el.getContext('2d');
     ctx.imageSmoothingEnabled = false;
+    canvas.style.imageRendering = 'pixelated';
   }
 
   function rect(x, y, w, h, c) {
